@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi de la Chaîne d'Approvisionnement Blockchain pour le Café</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Slate 100 */
+        }
+
+        /* Custom animation for the header gradient */
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-gradient {
+            background: linear-gradient(-45deg, #1e3a8a, #3b82f6, #2563eb, #1e40af); /* Blue shades */
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+        }
+
+        /* Card styles with smooth transitions */
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        
+        /* Button styles */
+        .btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: scale(1.02);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Timeline Styles */
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2.5rem;
+            padding-left: 2.5rem; 
+            border-left: 2px solid #e2e8f0; /* Slate 200 */
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s forwards;
+        }
+
+        .timeline-item:last-child {
+            border-left: 2px solid transparent;
+        }
+
+        .timeline-icon {
+            position: absolute;
+            left: -1.2rem;
+            top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.4rem;
+            height: 2.4rem;
+            border-radius: 9999px;
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .timeline-item.completed .timeline-icon {
+             border-color: #22c55e; /* Green 500 */
+             background-color: #dcfce7; /* Green 100 */
+        }
+
+        .timeline-item.completed .timeline-icon i {
+            color: #16a34a; /* Green 600 */
+        }
+        
+        .timeline-item.completed {
+            border-left-color: #22c55e;
+        }
+        
+        /* Fade-in animation for dynamic content */
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+
+        /* Chatbot Styles */
+        #chatbot-fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 4rem;
+            height: 4rem;
+            border-radius: 50%;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2), 0 4px 6px -4px rgb(0 0 0 / 0.2);
+            cursor: pointer;
+            z-index: 1000;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+        #chatbot-fab:hover { transform: scale(1.1); }
+        
+        #chatbot-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(241, 245, 249, 0.95); /* Slate 100 with opacity */
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s ease;
+        }
+        #chatbot-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #chatbot-window {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 800px;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background-color: white;
+        }
+
+        .chat-message {
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .chat-message.user {
+            background-color: #2563eb; /* Blue 600 */
+            color: white;
+            align-self: flex-end;
+        }
+        .chat-message.bot {
+            background-color: #e2e8f0; /* Slate 200 */
+            color: #1e293b; /* Slate 800 */
+            align-self: flex-start;
+        }
+    </style>
+</head>
+<body class="antialiased text-slate-800">
+
+    <!-- Main Container -->
+    <div id="main-app" class="min-h-screen p-4 sm:p-6 lg:p-8">
+        <div class="max-w-7xl mx-auto">
+
+            <!-- Header -->
+            <header class="text-white p-6 rounded-xl shadow-lg mb-8 animated-gradient">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Suivi de la Chaîne d'Approvisionnement Blockchain</h1>
+                        <p class="text-sm sm:text-base text-blue-200 mt-1">Traçabilité du Café Arabica Marocain, de la Ferme à la Tasse</p>
+                    </div>
+                    <i class="fa-solid fa-link fa-2x opacity-70"></i>
+                </div>
+            </header>
+
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Column: Controls & Actions -->
+                <div class="lg:col-span-1 space-y-8">
+                    <!-- Cards for actions -->
+                    <div class="card p-6 rounded-xl shadow-md">
+                        <h2 class="text-xl font-bold mb-4 border-b pb-3 flex items-center"><i class="fa-solid fa-plus-circle mr-3 text-blue-600"></i>Créer une Expédition</h2>
+                        <p class="text-sm text-slate-600 mb-4">Démarrez le suivi pour un nouveau lot de café. Un identifiant unique sera généré.</p>
+                        <button id="create-shipment-btn" class="w-full bg-blue-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 btn"><i class="fa-solid fa-leaf mr-2"></i>Démarrer un Nouveau Lot</button>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-md">
+                        <h2 class="text-xl font-bold mb-4 border-b pb-3 flex items-center"><i class="fa-solid fa-magnifying-glass mr-3 text-slate-500"></i>Suivre une Expédition</h2>
+                        <div class="flex space-x-2">
+                            <input type="text" id="tracking-id-input" placeholder="Entrez l'ID de l'expédition" class="flex-grow block w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-md text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            <button id="track-btn" class="bg-slate-700 text-white font-semibold py-2 px-4 rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 btn">Suivre</button>
+                        </div>
+                        <div id="error-message" class="text-red-500 text-sm mt-2 hidden"></div>
+                    </div>
+                    <div id="update-container" class="card p-6 rounded-xl shadow-md hidden">
+                        <h2 class="text-xl font-bold mb-4 border-b pb-3 flex items-center"><i class="fa-solid fa-qrcode mr-3 text-green-600"></i>Mettre à Jour le Statut</h2>
+                        <p id="update-text" class="text-sm text-slate-600 mb-4"></p>
+                        <button id="update-status-btn" class="w-full bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 btn"></button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Shipment Details & Timeline -->
+                <div class="lg:col-span-2">
+                    <div id="details-container" class="card p-6 sm:p-8 rounded-xl shadow-lg min-h-[30rem]">
+                        <div id="placeholder" class="flex flex-col items-center justify-center h-full text-center">
+                            <img src="https://images.unsplash.com/photo-1559493198-16000ay-jishou-china-unsplash?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=870&q=80" alt="Voyage du café" class="rounded-lg mb-6 w-1/2 shadow-lg" onerror="this.onerror=null;this.src='https://placehold.co/300x200/EBF8FF/3182CE?text=Voyage+du+Café';">
+                            <h3 class="text-2xl font-bold text-slate-700">Un Voyage Transparent</h3>
+                            <p class="mt-2 max-w-md text-slate-500">Créez une expédition ou entrez un ID de suivi pour voir l'historique complet et vérifiable d'un lot de café.</p>
+                        </div>
+                        <div id="shipment-details" class="hidden">
+                            <div class="border-b border-slate-200 pb-4 mb-6">
+                                <p class="text-sm text-slate-500">ID de Suivi</p>
+                                <h2 id="details-id" class="text-2xl font-bold text-blue-700 break-all"></h2>
+                                <div id="details-status" class="mt-2 inline-block text-sm font-semibold px-3 py-1 rounded-full"></div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mb-8">
+                                <div class="fade-in">
+                                    <h4 class="text-lg font-semibold text-slate-800 mb-3">Détails du Produit</h4>
+                                    <ul class="space-y-2 text-sm text-slate-600">
+                                        <li><i class="fa-solid fa-tag w-5 text-slate-400"></i> <strong>Produit :</strong> <span id="details-product"></span></li>
+                                        <li><i class="fa-solid fa-mountain-sun w-5 text-slate-400"></i> <strong>Origine :</strong> <span id="details-origin"></span></li>
+                                        <li><i class="fa-solid fa-seedling w-5 text-slate-400"></i> <strong>Variété :</strong> <span id="details-variety"></span></li>
+                                    </ul>
+                                </div>
+                                <div class="fade-in" style="animation-delay: 100ms;">
+                                    <h4 class="text-lg font-semibold text-slate-800 mb-3">Localisation & Capteurs</h4>
+                                    <ul class="space-y-2 text-sm text-slate-600">
+                                        <li><i class="fa-solid fa-location-dot w-5 text-slate-400"></i> <span id="details-location"></span></li>
+                                        <li><i class="fa-solid fa-clock w-5 text-slate-400"></i> <strong>Mise à jour :</strong> <span id="details-timestamp"></span></li>
+                                        <li id="iot-data" class="hidden mt-2 pt-2 border-t border-slate-200 space-y-2">
+                                            <span class="flex items-center"><i class="fa-solid fa-temperature-half w-5 text-slate-400"></i> <strong>Température :</strong> <span id="iot-temp"></span></span>
+                                            <span class="flex items-center"><i class="fa-solid fa-droplet w-5 text-slate-400"></i> <strong>Humidité :</strong> <span id="iot-humidity"></span></span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <h4 class="text-lg font-semibold text-slate-800 mb-4">Historique Vérifiable</h4>
+                            <div id="timeline-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Explanation Section -->
+            <div class="mt-8 card p-6 rounded-xl">
+                <h2 class="text-xl font-bold mb-3">Comment ça marche ? (Simulation)</h2>
+                <div class="text-sm text-slate-600 leading-relaxed space-y-2">
+                  <p><strong class="text-slate-800">1. Blocs de Données :</strong> Chaque action (ex: 'Récolté', 'Exporté') est une "transaction". Ces données sont stockées dans un "bloc" avec un horodatage et un lien cryptographique vers le bloc précédent.</p>
+                  <p><strong class="text-slate-800">2. La Chaîne :</strong> Chaque nouveau bloc est lié au précédent, créant un historique chronologique et incassable. Modifier un ancien bloc invaliderait tous les blocs suivants, rendant toute falsification évidente.</p>
+                  <p><strong class="text-slate-800">3. Confiance Décentralisée :</strong> Dans un cas réel, cette chaîne serait distribuée sur de nombreux ordinateurs. Personne ne pourrait la contrôler ou la modifier seul. Cette simulation démontre ce principe de registre partagé et immuable.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chatbot FAB -->
+    <div id="chatbot-fab" class="animated-gradient flex items-center justify-center text-white">
+        <i class="fa-solid fa-headset fa-2x"></i>
+    </div>
+
+    <!-- Chatbot Fullscreen Overlay -->
+    <div id="chatbot-overlay" class="hidden">
+        <div id="chatbot-window">
+            <!-- Header -->
+            <div class="p-4 bg-slate-800 text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="font-bold text-lg">Assistant d'Aide</h3>
+                <button id="close-chatbot" class="text-2xl font-bold text-white hover:text-blue-300 transition-colors">&times;</button>
+            </div>
+            <!-- Messages -->
+            <div id="chat-messages" class="flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto flex flex-col">
+                <!-- Messages will be injected here -->
+            </div>
+            <!-- Input -->
+            <div class="p-4 border-t border-slate-200 bg-white flex-shrink-0">
+                <div class="flex space-x-2">
+                    <input type="text" id="chat-input" placeholder="Posez votre question..." class="flex-grow block w-full px-4 py-2 bg-slate-100 border border-slate-300 rounded-full text-sm shadow-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <button id="chat-send" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-full hover:bg-blue-700 btn flex-shrink-0"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- SIMULATED BLOCKCHAIN & SUPPLY CHAIN LOGIC ---
+        class SupplyChain {
+            constructor() { this.shipments = new Map(); this.initDemoData(); }
+            createShipment() {
+                const id = `ship-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+                const now = new Date();
+                const newShipment = { id: id, product: 'Grains Arabica Premium', origin: 'Montagnes de l\'Atlas, Maroc', variety: 'Bourbon', history: [{ status: 'Created', location: 'Ferme de l\'Atlas', timestamp: now.toISOString(), actor: 'Système' }] };
+                this.shipments.set(id, newShipment);
+                return id;
+            }
+            updateShipment(id, status, location, actor) {
+                if (!this.shipments.has(id)) return null;
+                const shipment = this.shipments.get(id);
+                const now = new Date();
+                const newHistoryItem = { status: status, location: location, timestamp: now.toISOString(), actor: actor, iot: status === 'In Transit' || status === 'Imported' ? { temp: `${(18 + Math.random() * 4).toFixed(1)}°C`, humidity: `${(50 + Math.random() * 10).toFixed(1)}%` } : null };
+                shipment.history.push(newHistoryItem);
+                return shipment;
+            }
+            getShipment(id) { return this.shipments.get(id) || null; }
+            initDemoData() {
+                const demoId = 'ship-demo-12345';
+                const now = new Date();
+                const demoShipment = { id: demoId, product: 'Grains Arabica Premium', origin: 'Montagnes de l\'Atlas, Maroc', variety: 'Bourbon', history: [ { status: 'Created', location: 'Ferme de l\'Atlas', timestamp: new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString(), actor: 'Système' }, { status: 'Harvested', location: 'Ferme de l\'Atlas', timestamp: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString(), actor: 'Coopérative Agricole' }, { status: 'Processed', location: 'Usine de Traitement', timestamp: new Date(now - 1.5 * 24 * 60 * 60 * 1000).toISOString(), actor: 'Coopérative Agricole' }, { status: 'Exported', location: 'Port de Casablanca', timestamp: new Date(now - 1 * 24 * 60 * 60 * 1000).toISOString(), actor: 'Maroc Export', iot: { temp: '19.5°C', humidity: '55.2%' } } ] };
+                this.shipments.set(demoId, demoShipment);
+            }
+        }
+
+        const supplyChain = new SupplyChain();
+        let currentTrackingId = null;
+
+        // --- DOM Element References ---
+        const elements = {
+            createBtn: document.getElementById('create-shipment-btn'),
+            trackBtn: document.getElementById('track-btn'),
+            trackingInput: document.getElementById('tracking-id-input'),
+            errorMessage: document.getElementById('error-message'),
+            placeholder: document.getElementById('placeholder'),
+            shipmentDetails: document.getElementById('shipment-details'),
+            updateContainer: document.getElementById('update-container'),
+            updateText: document.getElementById('update-text'),
+            updateStatusBtn: document.getElementById('update-status-btn'),
+            detailsId: document.getElementById('details-id'),
+            detailsStatus: document.getElementById('details-status'),
+            detailsProduct: document.getElementById('details-product'),
+            detailsOrigin: document.getElementById('details-origin'),
+            detailsVariety: document.getElementById('details-variety'),
+            detailsLocation: document.getElementById('details-location'),
+            detailsTimestamp: document.getElementById('details-timestamp'),
+            iotData: document.getElementById('iot-data'),
+            iotTemp: document.getElementById('iot-temp'),
+            iotHumidity: document.getElementById('iot-humidity'),
+            timelineContainer: document.getElementById('timeline-container'),
+            chatbotFab: document.getElementById('chatbot-fab'),
+            chatbotOverlay: document.getElementById('chatbot-overlay'),
+            closeChatbot: document.getElementById('close-chatbot'),
+            chatMessages: document.getElementById('chat-messages'),
+            chatInput: document.getElementById('chat-input'),
+            chatSend: document.getElementById('chat-send')
+        };
+        
+        // --- STATUS MAP ---
+        const STATUS_MAP = {
+            'Created':   { display: 'Créé', next: 'Harvested', location: 'Ferme de l\'Atlas', actor: 'Coopérative Agricole', icon: 'fa-leaf' },
+            'Harvested': { display: 'Récolté', next: 'Processed', location: 'Usine de Traitement', actor: 'Coopérative Agricole', icon: 'fa-gear' },
+            'Processed': { display: 'Traité', next: 'Exported', location: 'Port de Casablanca', actor: 'Maroc Export', icon: 'fa-ship' },
+            'Exported':  { display: 'Exporté', next: 'Imported', location: 'Port de Marseille', actor: 'Douanes EU', icon: 'fa-anchor' },
+            'Imported':  { display: 'Importé', next: 'In Transit', location: 'Centre Logistique, France', actor: 'Transporteur FR', icon: 'fa-truck' },
+            'In Transit':{ display: 'En Transit', next: 'Delivered', location: 'Le Café du Coin', actor: 'Livreur Local', icon: 'fa-shop' },
+            'Delivered': { display: 'Livré', next: null, location: 'Le Café du Coin', actor: 'Barista', icon: 'fa-mug-hot' }
+        };
+
+        // --- MAIN APP LOGIC ---
+        function trackShipment(id) {
+            if (!id) { showError('Veuillez entrer un ID d\'expédition.'); return; }
+            const shipment = supplyChain.getShipment(id);
+            if (shipment) {
+                currentTrackingId = id;
+                hideError();
+                displayShipmentDetails(shipment);
+            } else {
+                currentTrackingId = null;
+                showError('ID d\'expédition non trouvé.');
+                displayPlaceholder();
+            }
+        }
+
+        function displayShipmentDetails(shipment) {
+            elements.placeholder.classList.add('hidden');
+            elements.shipmentDetails.classList.remove('hidden');
+            elements.shipmentDetails.classList.add('fade-in');
+            elements.updateContainer.classList.remove('hidden');
+            const latestEntry = shipment.history[shipment.history.length - 1];
+            const status = latestEntry.status;
+            elements.detailsId.textContent = shipment.id;
+            elements.detailsProduct.textContent = shipment.product;
+            elements.detailsOrigin.textContent = shipment.origin;
+            elements.detailsVariety.textContent = shipment.variety;
+            elements.detailsStatus.textContent = STATUS_MAP[status].display;
+            elements.detailsStatus.className = status === 'Delivered' ? 'mt-2 inline-block text-sm font-semibold px-3 py-1 rounded-full bg-green-100 text-green-800' : 'mt-2 inline-block text-sm font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+            elements.detailsLocation.textContent = latestEntry.location;
+            elements.detailsTimestamp.textContent = new Date(latestEntry.timestamp).toLocaleString('fr-FR');
+            if (latestEntry.iot) {
+                elements.iotTemp.textContent = latestEntry.iot.temp;
+                elements.iotHumidity.textContent = latestEntry.iot.humidity;
+                elements.iotData.classList.remove('hidden');
+            } else {
+                elements.iotData.classList.add('hidden');
+            }
+            renderTimeline(shipment.history);
+            updateActionUI(status);
+        }
+        
+        function renderTimeline(history) {
+            elements.timelineContainer.innerHTML = ''; 
+            Object.keys(STATUS_MAP).forEach((statusKey, index) => {
+                const historyEntry = history.find(h => h.status === statusKey);
+                const isCompleted = !!historyEntry;
+                const statusInfo = STATUS_MAP[statusKey];
+                const timelineItem = document.createElement('div');
+                timelineItem.className = `timeline-item ${isCompleted ? 'completed' : ''}`;
+                timelineItem.style.animationDelay = `${index * 100}ms`;
+                let html = `<div class="timeline-icon shadow"><i class="fa-solid ${statusInfo.icon}"></i></div><h3 class="font-bold text-lg ${isCompleted ? 'text-slate-900' : 'text-slate-400'}">${statusInfo.display}</h3>`;
+                if (isCompleted) {
+                    html += `<p class="text-sm text-slate-500">${new Date(historyEntry.timestamp).toLocaleString('fr-FR')}</p><p class="text-sm text-slate-600 mt-1"><i class="fa-solid fa-location-dot fa-fw mr-1"></i> ${historyEntry.location}</p><p class="text-sm text-slate-600 mt-1"><i class="fa-solid fa-user-check fa-fw mr-1"></i> Vérifié par : ${historyEntry.actor}</p>`;
+                } else {
+                    html += `<p class="text-sm text-slate-400">En attente</p>`;
+                }
+                timelineItem.innerHTML = html;
+                elements.timelineContainer.appendChild(timelineItem);
+            });
+        }
+        
+        function updateActionUI(currentStatus) {
+            const statusInfo = STATUS_MAP[currentStatus];
+            if (statusInfo && statusInfo.next) {
+                const nextStatusInfo = STATUS_MAP[statusInfo.next];
+                elements.updateText.textContent = `Le prochain scan par "${statusInfo.actor}" mettra à jour le statut à "${nextStatusInfo.display}".`;
+                elements.updateStatusBtn.innerHTML = `<i class="fa-solid fa-qrcode mr-2"></i> Simuler le Scan`;
+                elements.updateStatusBtn.disabled = false;
+                elements.updateStatusBtn.className = 'w-full bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 btn';
+            } else {
+                elements.updateText.textContent = 'Ce lot de café a atteint sa destination finale.';
+                elements.updateStatusBtn.innerHTML = `<i class="fa-solid fa-check-circle mr-2"></i> Parcours Terminé`;
+                elements.updateStatusBtn.disabled = true;
+                elements.updateStatusBtn.className = 'w-full bg-slate-400 text-white font-semibold py-2.5 px-4 rounded-lg cursor-not-allowed btn';
+            }
+        }
+
+        function displayPlaceholder() { elements.placeholder.classList.remove('hidden'); elements.shipmentDetails.classList.add('hidden'); elements.updateContainer.classList.add('hidden'); }
+        function showError(message) { elements.errorMessage.textContent = message; elements.errorMessage.classList.remove('hidden'); elements.trackingInput.classList.add('border-red-500'); }
+        function hideError() { elements.errorMessage.classList.add('hidden'); elements.trackingInput.classList.remove('border-red-500'); }
+
+        // --- CHATBOT LOGIC ---
+        let isChatbotInitialized = false;
+
+        function toggleChatbot() {
+            elements.chatbotOverlay.classList.toggle('hidden');
+            if (!elements.chatbotOverlay.classList.contains('hidden')) {
+                elements.chatInput.focus();
+                if (!isChatbotInitialized) {
+                    addBotMessage("Bonjour ! Comment puis-je vous aider ? Vous pouvez taper 'aide' pour voir les commandes.");
+                    isChatbotInitialized = true;
+                }
+            }
+        }
+
+        function handleUserInput() {
+            const userInput = elements.chatInput.value.trim();
+            if (!userInput) return;
+            addUserMessage(userInput);
+            elements.chatInput.value = '';
+            setTimeout(() => {
+                const botResponse = getBotResponse(userInput);
+                addBotMessage(botResponse);
+            }, 800);
+        }
+
+        function addMessage(text, sender) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `chat-message ${sender}`;
+            messageElement.textContent = text;
+            elements.chatMessages.appendChild(messageElement);
+            elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
+        }
+        
+        function addUserMessage(text) { addMessage(text, 'user'); }
+        function addBotMessage(text) { addMessage(text, 'bot'); }
+
+        function getBotResponse(input) {
+            const i = input.toLowerCase();
+            if (i.includes('bonjour') || i.includes('salut')) {
+                return "Bonjour ! En quoi puis-je vous assister ?";
+            }
+            if (i.includes('comment ça marche')) {
+                return "Cette application simule une blockchain. Chaque mise à jour de statut ajoute un 'bloc' sécurisé à l'historique de l'expédition, créant une piste de vérification transparente.";
+            }
+            if (i.includes('blockchain')) {
+                return "La blockchain est une technologie de registre distribué qui enregistre les transactions de manière sécurisée, transparente et immuable. C'est comme un carnet de notes numérique que tout le monde peut voir mais que personne ne peut modifier secrètement.";
+            }
+            if (i.includes('suivre') || i.includes('colis')) {
+                return "Pour suivre un colis, entrez son ID dans le champ 'Suivre une Expédition' et cliquez sur 'Suivre'. Vous pouvez aussi en créer un nouveau avec le bouton 'Démarrer un Nouveau Lot'.";
+            }
+            if (i.includes('aide')) {
+                return "Voici ce que vous pouvez me demander :\n- 'Comment ça marche ?'\n- 'Qu'est-ce que la blockchain ?'\n- 'Comment suivre un colis ?'";
+            }
+            return "Désolé, je n'ai pas compris. Essayez de taper 'aide' pour voir les options disponibles.";
+        }
+
+        // --- EVENT LISTENERS ---
+        elements.createBtn.addEventListener('click', () => { const newId = supplyChain.createShipment(); elements.trackingInput.value = newId; trackShipment(newId); });
+        elements.trackBtn.addEventListener('click', () => trackShipment(elements.trackingInput.value.trim()));
+        elements.trackingInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') trackShipment(elements.trackingInput.value.trim()); });
+        elements.updateStatusBtn.addEventListener('click', () => {
+            if (!currentTrackingId) return;
+            const shipment = supplyChain.getShipment(currentTrackingId);
+            const currentStatus = shipment.history[shipment.history.length - 1].status;
+            const statusInfo = STATUS_MAP[currentStatus];
+            if (statusInfo && statusInfo.next) { supplyChain.updateShipment(currentTrackingId, statusInfo.next, statusInfo.location, statusInfo.actor); trackShipment(currentTrackingId); }
+        });
+        elements.chatbotFab.addEventListener('click', toggleChatbot);
+        elements.closeChatbot.addEventListener('click', toggleChatbot);
+        elements.chatSend.addEventListener('click', handleUserInput);
+        elements.chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleUserInput(); });
+        
+        // --- INITIAL LOAD ---
+        elements.trackingInput.value = 'ship-demo-12345';
+        trackShipment('ship-demo-12345');
+    });
+    </script>
+</body>
+</html>
